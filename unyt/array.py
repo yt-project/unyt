@@ -283,6 +283,33 @@ def _comparison_unit(unit1, unit2=None):
     return 1, None
 
 
+def _convert_for_comparison(values, other_dtype, factor):
+    """Convert the right operand without losing range before comparison."""
+    values = np.asarray(values)
+    dtype = np.result_type(values.dtype, other_dtype, np.float16)
+    if dtype.kind == "c" or dtype.itemsize >= 8:
+        return np.multiply(values, factor, dtype=np.result_type(dtype, np.float64))
+
+    limits = np.finfo(dtype)
+    if not float(limits.tiny) <= abs(factor) <= float(limits.max):
+        # Rounding the factor itself may already lose the necessary range.
+        return np.multiply(values, factor, dtype=np.float64)
+
+    factor = dtype.type(factor)
+    try:
+        # Arithmetic flags avoid scanning the inputs for extreme values.
+        with np.errstate(over="raise", under="raise"):
+            return np.multiply(values, factor, dtype=dtype)
+    except FloatingPointError:
+        converted = np.asarray(np.multiply(values, factor, dtype=np.float64))
+        # Keep normal rounding for unaffected elements. Otherwise equality
+        # could depend on whether a different element overflowed.
+        with np.errstate(over="ignore", under="ignore"):
+            rounded = converted.astype(dtype)
+        np.copyto(converted, rounded, where=np.isfinite(rounded) & (rounded != 0))
+        return converted
+
+
 def _invert_units(unit):
     raise TypeError("Bit-twiddling operators are not defined for unyt_array instances")
 
@@ -1995,9 +2022,10 @@ class unyt_array(np.ndarray):
                                     raise UnitOperationError(ufunc, u0, u1)
                         else:
                             raise UnitOperationError(ufunc, u0, u1)
-                    conv, offset = u1.get_conversion_factor(u0, inp1.dtype)
-                    new_dtype = np.dtype("f" + str(inp1.dtype.itemsize))
-                    conv = new_dtype.type(conv)
+                    conversion_dtype = (
+                        None if unit_operator is _comparison_unit else inp1.dtype
+                    )
+                    conv, offset = u1.get_conversion_factor(u0, conversion_dtype)
                     if (
                         offset is not None
                         and u1.base_offset != 0.0
@@ -2008,7 +2036,11 @@ class unyt_array(np.ndarray):
                             "cannot be multiplied, divided, subtracted or "
                             "added with data that has different units."
                         )
-                    inp1 = np.asarray(inp1, dtype=new_dtype) * conv
+                    if unit_operator is _comparison_unit:
+                        inp1 = _convert_for_comparison(inp1, inp0.dtype, conv)
+                    else:
+                        new_dtype = np.dtype("f" + str(inp1.dtype.itemsize))
+                        inp1 = np.asarray(inp1, dtype=new_dtype) * new_dtype.type(conv)
             # get the unit of the result
             mul, unit = unit_operator(u0, u1)
             # A scalar quantity acts as a unit scale factor here, so it should

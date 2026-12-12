@@ -651,6 +651,122 @@ def test_comparisons():
         el1 > el4  # noqa: B015
 
 
+@pytest.mark.parametrize(
+    "op", (np.less, np.less_equal, np.greater, np.greater_equal, np.equal, np.not_equal)
+)
+@pytest.mark.parametrize("reverse", (False, True))
+def test_comparisons_mixed_precision_large_unit_scale(op, reverse):
+    # A float32 mass array need not be representable in kilograms to be
+    # compared with a float64 quantity in kilograms (gh-380).
+    masses = unyt_array([1, 100, 1000], "73833316470723*Msun/5000", dtype=np.float32)
+    limit = 1e13 * Msun
+    lhs, rhs = (limit, masses) if reverse else (masses, limit)
+    expected = op(lhs.astype(np.float64), rhs.astype(np.float64))
+    assert_array_equal(op(lhs, rhs), expected)
+
+
+@pytest.mark.parametrize(
+    "op", (np.less, np.less_equal, np.greater, np.greater_equal, np.equal, np.not_equal)
+)
+@pytest.mark.parametrize("reverse", (False, True))
+@pytest.mark.parametrize(
+    "left_values,left_units,right_values,right_units,dtype",
+    [
+        ([1, 3], "m", [2e-40], "1e40*m", np.float32),
+        ([1e-21, 1e-19], "m", [1e30], "1e-50*m", np.float32),
+        ([1e3, 3e4], "m", [1e-4], "1e8*m", np.float16),
+        ([0, 1e-40], "m", [1e-30], "1e-20*m", np.float32),
+        ([np.inf, -np.inf, np.nan], "m", [1e30], "1e20*m", np.float32),
+    ],
+)
+def test_comparisons_extreme_conversion_factors(
+    op, reverse, left_values, left_units, right_values, right_units, dtype
+):
+    lhs = unyt_array(left_values, left_units, dtype=dtype)
+    rhs = unyt_array(right_values, right_units, dtype=dtype)
+    if reverse:
+        lhs, rhs = rhs, lhs
+    # Reference comparisons use double precision before conversion. The
+    # finite examples are far from equality, so conversion roundoff is immaterial.
+    expected = op(lhs.astype(np.float64), rhs.astype(np.float64))
+    assert_array_equal(op(lhs, rhs), expected)
+
+
+@pytest.mark.parametrize(
+    "op", (np.less, np.less_equal, np.greater, np.greater_equal, np.equal, np.not_equal)
+)
+@pytest.mark.parametrize("reverse", (False, True))
+def test_comparisons_float32_conversion_boundaries(op, reverse):
+    one = np.float32(1)
+    values = np.array(
+        [np.nextafter(one, np.float32(0)), one, np.nextafter(one, np.float32(2))]
+    )
+    lhs = unyt_array(values, "m")
+    rhs = unyt_array([1024], "m/1024", dtype=np.float32)
+    expected = op(one, values) if reverse else op(values, one)
+    if reverse:
+        lhs, rhs = rhs, lhs
+    assert_array_equal(op(lhs, rhs), expected)
+    # Keep ordinary same-precision conversion rounding, including equality.
+    lhs = unyt_array([0.1], "m", dtype=np.float32)
+    rhs = unyt_array([10], "cm", dtype=np.float32)
+    if reverse:
+        lhs, rhs = rhs, lhs
+    factor = np.float32(100 if reverse else 0.01)
+    assert_array_equal(op(lhs, rhs), op(lhs.ndview, rhs.ndview * factor))
+
+
+@pytest.mark.parametrize(
+    "op", (np.less, np.less_equal, np.greater, np.greater_equal, np.equal, np.not_equal)
+)
+@pytest.mark.parametrize("reverse", (False, True))
+@pytest.mark.parametrize("under", ("ignore", "raise"))
+def test_comparisons_range_failure_is_elementwise(op, reverse, under):
+    lhs = unyt_array([1, np.inf, 0, 1e-40, np.nan], "m", dtype=np.float32)
+    rhs = unyt_array([0.001, 1e38, 1e-38, 1e-38, 1], "km", dtype=np.float32)
+    if reverse:
+        lhs, rhs = rhs, lhs
+    with np.errstate(under=under):
+        result = op(lhs, rhs)
+        for i in range(len(lhs)):
+            assert_equal(result[i], op(lhs[i], rhs[i]))
+            assert_array_equal(result[i : i + 1], op(lhs[i : i + 1], rhs[i : i + 1]))
+    # The ordinary first pair compares equal after float32 conversion.
+    assert_equal(result[0], op(np.float32(1), np.float32(1)))
+
+
+@pytest.mark.parametrize("dtype", (np.int8, np.uint8, np.int16, np.int32))
+def test_comparisons_integer_conversion(dtype):
+    lhs = unyt_array([0, 1, 2], "km", dtype=dtype)
+    rhs = unyt_array([1], "m", dtype=dtype)
+    assert_array_equal(lhs > rhs, [False, True, True])
+    assert_array_equal(rhs < lhs, [False, True, True])
+
+
+@pytest.mark.parametrize("dtype", (np.complex64, np.complex128))
+def test_comparisons_complex_conversion(dtype):
+    lhs = unyt_array([1 + 2j, 1], "m", dtype=dtype)
+    rhs = unyt_array([100 + 200j], "cm", dtype=dtype)
+    assert_array_equal(lhs == rhs, [True, False])
+    assert_array_equal(rhs == lhs, [True, False])
+
+
+def test_comparisons_extreme_scale_out_where_views():
+    lhs = unyt_array([[0, 9, 1e-40, 9], [0, 9, 1e-40, 9]], "m", dtype=np.float32)[
+        :, ::2
+    ]
+    rhs = unyt_array([1e-30], "1e-20*m", dtype=np.float32)
+    lhs.setflags(write=False)
+    mask = np.array([[True, False], [False, True]])
+    out = np.full((2, 2), True)
+    with np.errstate(under="raise"):
+        returned = np.less(lhs, rhs, out=out, where=mask)
+    assert_array_equal(returned, out)
+    assert_array_equal(out, [[True, True], [True, False]])
+    assert_array_equal(lhs.ndview, [[0, np.float32(1e-40)], [0, np.float32(1e-40)]])
+    assert_equal(lhs.dtype, np.float32)
+
+
 def test_unit_conversions():
     """
     Test operations that convert to different units or cast to ndarray
