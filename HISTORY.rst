@@ -2,6 +2,14 @@
 History
 =======
 
+3.3.0 (unreleased)
+------------------
+
+* Comparisons between different units now respect the precision of both inputs
+  and avoid losing values to overflow or underflow during narrow-precision
+  conversions (`issue #380 <https://github.com/yt-project/unyt/issues/380>`_).
+  Ordinary conversion rounding is preserved independently for each element.
+
 3.2.0 (2026-10-16)
 ------------------
 
