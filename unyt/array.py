@@ -129,6 +129,7 @@ from unyt.unit_registry import (
     default_unit_registry,
 )
 from unyt.unit_symbols import delta_degC, delta_degF
+from unyt.unit_systems import _split_prefix
 
 from ._deprecation import warn_deprecated
 
@@ -166,6 +167,11 @@ _QUAN_PATTERN = rf"{_NUMB_PATTERN}\s*{_UNIT_PATTERN}"
 _NUMB_REGEXP = re.compile(_NUMB_PATTERN)
 _UNIT_REGEXP = re.compile(_UNIT_PATTERN)
 _QUAN_REGEXP = re.compile(_QUAN_PATTERN)
+
+
+def _is_temperature_interval(unit):
+    _, symbol = _split_prefix(str(unit.expr), unit.registry.lut)
+    return symbol.startswith("delta_")
 
 
 def _iterable(obj):
@@ -732,8 +738,8 @@ class unyt_array(np.ndarray):
                     new_units, self.dtype
                 )
                 if offset and (
-                    str(self.units.expr).startswith("delta_")
-                    or str(new_units.expr).startswith("delta_")
+                    _is_temperature_interval(self.units)
+                    or _is_temperature_interval(new_units)
                 ):
                     raise InvalidUnitOperation(
                         "Interval temperature units cannot be converted to or "
@@ -929,8 +935,8 @@ class unyt_array(np.ndarray):
                     new_units, self.dtype
                 )
                 if offset and (
-                    str(self.units.expr).startswith("delta_")
-                    or str(new_units.expr).startswith("delta_")
+                    _is_temperature_interval(self.units)
+                    or _is_temperature_interval(new_units)
                 ):
                     raise InvalidUnitOperation(
                         "Interval temperature units cannot be converted to or "
