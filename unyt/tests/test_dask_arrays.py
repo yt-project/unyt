@@ -77,6 +77,22 @@ def test_unit_conversions():
         x_da + x_da_2
 
 
+@pytest.mark.parametrize(
+    "source, target", [("K", "degC"), ("degC", "degF"), ("degF", "K")]
+)
+@pytest.mark.parametrize("dtype", [np.int32, np.float32, np.float64])
+def test_offset_unit_conversions(source, target, dtype):
+    values = np.array([0, 1, 25, 100], dtype=dtype)
+    lazy = unyt_from_dask(dask.array.from_array(values, chunks=2), source)
+    expected = unyt_array(values, source).to(target)
+
+    result = lazy.to(target)
+    assert result.chunks == lazy.chunks
+    assert result.dtype == expected.dtype
+    assert result.units == expected.units
+    np.testing.assert_allclose(result.compute().value, expected.value)
+
+
 def test_conversion_to_dask():
     x = dask.array.ones((10, 10), chunks=(2, 2))
     x_da = unyt_from_dask(x, m)

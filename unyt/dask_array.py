@@ -392,15 +392,20 @@ class unyt_dask_array(DaskArray):
             the_func = getattr(self._unyt_array, unyt_func_name)
             new_unyt_quantity = the_func(*args, **kwargs)
 
-            # calculate the conversion factor and pull out the new name and units
-            # might be able to use _get_conversion_factor here too...
-            factor = new_unyt_quantity.value / init_val
+            target = new_unyt_quantity.units
+            if (
+                self.units.base_offset or target.base_offset
+            ) and self.units.same_dimensions_as(target):
+                # A single converted value cannot encode both the scale and offset.
+                factor, offset = self.units.get_conversion_factor(target, self.dtype)
+                scaled = (self.to_dask() * factor).astype(new_unyt_quantity.dtype)
+                converted = scaled - offset
+            else:
+                factor = new_unyt_quantity.value / init_val
+                converted = self * factor
 
-            # apply the factor, return new
             new_unyt_quantity[:] = 1  # reset sidecar value
-            new_obj = _create_with_quantity(self * factor, new_unyt_quantity)
-
-            return new_obj
+            return _create_with_quantity(converted, new_unyt_quantity)
 
         # functools wrap fails here because unyt_func_name is a string, copy manually:
         wrapper.__doc__ = getattr(self._unyt_array, unyt_func_name).__doc__
