@@ -1621,6 +1621,16 @@ def test_linalg_det():
     assert y.units == cm ** (len(x))
 
 
+@pytest.mark.parametrize("batch_shape", [(4,), (3, 4), (0,)])
+def test_linalg_det_stacked(batch_shape):
+    matrices = np.broadcast_to([[3.0, 1.0], [1.0, 2.0]], (*batch_shape, 2, 2)) * cm
+    areas = np.linalg.det(matrices)
+
+    assert areas.units == cm**2
+    assert areas.shape == batch_shape
+    assert_allclose(areas.value, np.full(batch_shape, 5.0))
+
+
 def test_linalg_cholesky():
     x = np.eye(3) * cm
     y = np.linalg.cholesky(x)

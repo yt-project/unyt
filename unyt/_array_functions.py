@@ -842,10 +842,8 @@ def nanquantile(a, *args, **kwargs):
 
 @implements(np.linalg.det)
 def linalg_det(a, *args, **kwargs):
-    return (
-        np.linalg.det._implementation(np.asarray(a), *args, **kwargs)
-        * a.units ** (a.shape[0])
-    )
+    det = np.linalg.det._implementation(np.asarray(a), *args, **kwargs)
+    return det * a.units ** a.shape[-1]
 
 
 @implements(np.linalg.lstsq)
