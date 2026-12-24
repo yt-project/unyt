@@ -115,6 +115,15 @@ def _is_iterable(obj):
     return type(obj) is tuple or type(obj) is list  # noqa E721
 
 
+def _has_nonzero_offset(obj):
+    if _is_iterable(obj):
+        return any(_has_nonzero_offset(item) for item in obj)
+    return (
+        hasattr(obj, "units")
+        and obj.units.base_offset != 0.0
+    )
+
+
 def _sanitize_unit_args(*input):
     # returns sanitized inputs and unyt_inputs for calling the ufunc
     unyt_inputs = _extract_unyt(input)
@@ -148,6 +157,12 @@ def _prep_ufunc(ufunc, *input, extract_dask=False, **kwargs):
     # (2) applies the function to the hidden unyt quantities
     # (3) (optional) makes inputs extra clean: converts unyt_dask_array args to
     #     plain dask array objects
+
+    # Validate offset-bearing operations before sanitization. Sanitization can
+    # convert compatible units and hide operation-specific offset restrictions.
+    unyt_inputs = _extract_unyt(input)
+    if _has_nonzero_offset(unyt_inputs):
+        ufunc(*unyt_inputs, **kwargs)
 
     # apply the operation to the hidden unyt_quantities
     input, unyt_inputs = _sanitize_unit_args(*input)

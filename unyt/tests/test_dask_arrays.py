@@ -1,3 +1,4 @@
+import operator
 import pickle
 from collections import defaultdict
 
@@ -19,8 +20,8 @@ from unyt.dask_array import (
     unyt_dask_array,
     unyt_from_dask,
 )
-from unyt.exceptions import UnitOperationError
-from unyt.unit_symbols import cm, g, m
+from unyt.exceptions import InvalidUnitOperation, UnitOperationError
+from unyt.unit_symbols import K, cm, degC, degF, g, m
 
 
 def test_unyt_dask_creation():
@@ -91,6 +92,25 @@ def test_offset_unit_conversions(source, target, dtype):
     assert result.dtype == expected.dtype
     assert result.units == expected.units
     np.testing.assert_allclose(result.compute().value, expected.value)
+
+
+@pytest.mark.parametrize(
+    "left_unit, right_unit, operation, error",
+    [
+        (K, degC, operator.mul, InvalidUnitOperation),
+        (K, degC, operator.sub, InvalidUnitOperation),
+        (K, degC, operator.add, UnitOperationError),
+        (degC, degF, operator.add, InvalidUnitOperation),
+    ],
+)
+def test_offset_unit_operations_validate_before_sanitizing(
+    left_unit, right_unit, operation, error
+):
+    left = unyt_from_dask(dask.array.ones(2, chunks=1), left_unit)
+    right = unyt_from_dask(dask.array.ones(2, chunks=1), right_unit)
+
+    with pytest.raises(error):
+        operation(left, right)
 
 
 def test_conversion_to_dask():
