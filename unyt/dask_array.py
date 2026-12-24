@@ -115,6 +115,12 @@ def _is_iterable(obj):
     return type(obj) is tuple or type(obj) is list  # noqa E721
 
 
+def _has_nonzero_offset(obj):
+    if _is_iterable(obj):
+        return any(_has_nonzero_offset(item) for item in obj)
+    return hasattr(obj, "units") and obj.units.base_offset != 0.0
+
+
 def _sanitize_unit_args(*input):
     # returns sanitized inputs and unyt_inputs for calling the ufunc
     unyt_inputs = _extract_unyt(input)
@@ -148,6 +154,12 @@ def _prep_ufunc(ufunc, *input, extract_dask=False, **kwargs):
     # (2) applies the function to the hidden unyt quantities
     # (3) (optional) makes inputs extra clean: converts unyt_dask_array args to
     #     plain dask array objects
+
+    # Validate offset-bearing operations before sanitization. Sanitization can
+    # convert compatible units and hide operation-specific offset restrictions.
+    unyt_inputs = _extract_unyt(input)
+    if _has_nonzero_offset(unyt_inputs):
+        ufunc(*unyt_inputs, **kwargs)
 
     # apply the operation to the hidden unyt_quantities
     input, unyt_inputs = _sanitize_unit_args(*input)
@@ -392,15 +404,20 @@ class unyt_dask_array(DaskArray):
             the_func = getattr(self._unyt_array, unyt_func_name)
             new_unyt_quantity = the_func(*args, **kwargs)
 
-            # calculate the conversion factor and pull out the new name and units
-            # might be able to use _get_conversion_factor here too...
-            factor = new_unyt_quantity.value / init_val
+            target = new_unyt_quantity.units
+            if (
+                self.units.base_offset or target.base_offset
+            ) and self.units.same_dimensions_as(target):
+                # A single converted value cannot encode both the scale and offset.
+                factor, offset = self.units.get_conversion_factor(target, self.dtype)
+                scaled = (self.to_dask() * factor).astype(new_unyt_quantity.dtype)
+                converted = scaled - offset
+            else:
+                factor = new_unyt_quantity.value / init_val
+                converted = self * factor
 
-            # apply the factor, return new
             new_unyt_quantity[:] = 1  # reset sidecar value
-            new_obj = _create_with_quantity(self * factor, new_unyt_quantity)
-
-            return new_obj
+            return _create_with_quantity(converted, new_unyt_quantity)
 
         # functools wrap fails here because unyt_func_name is a string, copy manually:
         wrapper.__doc__ = getattr(self._unyt_array, unyt_func_name).__doc__

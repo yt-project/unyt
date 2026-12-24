@@ -1,3 +1,4 @@
+import operator
 import pickle
 from collections import defaultdict
 
@@ -19,8 +20,8 @@ from unyt.dask_array import (
     unyt_dask_array,
     unyt_from_dask,
 )
-from unyt.exceptions import UnitOperationError
-from unyt.unit_symbols import cm, g, m
+from unyt.exceptions import InvalidUnitOperation, UnitOperationError
+from unyt.unit_symbols import K, cm, degC, degF, g, m
 
 
 def test_unyt_dask_creation():
@@ -75,6 +76,41 @@ def test_unit_conversions():
     x_da_2 = unyt_from_dask(x, "g")
     with pytest.raises(UnitOperationError):
         x_da + x_da_2
+
+
+@pytest.mark.parametrize(
+    "source, target", [("K", "degC"), ("degC", "degF"), ("degF", "K")]
+)
+@pytest.mark.parametrize("dtype", [np.int32, np.float32, np.float64])
+def test_offset_unit_conversions(source, target, dtype):
+    values = np.array([0, 1, 25, 100], dtype=dtype)
+    lazy = unyt_from_dask(dask.array.from_array(values, chunks=2), source)
+    expected = unyt_array(values, source).to(target)
+
+    result = lazy.to(target)
+    assert result.chunks == lazy.chunks
+    assert result.dtype == expected.dtype
+    assert result.units == expected.units
+    np.testing.assert_allclose(result.compute().value, expected.value)
+
+
+@pytest.mark.parametrize(
+    "left_unit, right_unit, operation, error",
+    [
+        (K, degC, operator.mul, InvalidUnitOperation),
+        (K, degC, operator.sub, InvalidUnitOperation),
+        (K, degC, operator.add, UnitOperationError),
+        (degC, degF, operator.add, InvalidUnitOperation),
+    ],
+)
+def test_offset_unit_operations_validate_before_sanitizing(
+    left_unit, right_unit, operation, error
+):
+    left = unyt_from_dask(dask.array.ones(2, chunks=1), left_unit)
+    right = unyt_from_dask(dask.array.ones(2, chunks=1), right_unit)
+
+    with pytest.raises(error):
+        operation(left, right)
 
 
 def test_conversion_to_dask():
