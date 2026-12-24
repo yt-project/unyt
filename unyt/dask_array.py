@@ -118,10 +118,7 @@ def _is_iterable(obj):
 def _has_nonzero_offset(obj):
     if _is_iterable(obj):
         return any(_has_nonzero_offset(item) for item in obj)
-    return (
-        hasattr(obj, "units")
-        and obj.units.base_offset != 0.0
-    )
+    return hasattr(obj, "units") and obj.units.base_offset != 0.0
 
 
 def _sanitize_unit_args(*input):
