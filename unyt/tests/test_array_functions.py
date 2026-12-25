@@ -1735,9 +1735,28 @@ def test_apply_over_axes(axes, expected_units):
     # the resulting array), but we can check that units are
     # propagated correctly for well-behaved functions.
     a = np.eye(3) * cm
-    ret = np.apply_over_axes(lambda x, axis: x[axis] ** 2, a, axes)
-    assert isinstance(ret, unyt_array)  # could be unyt_quantity
+    ret = np.apply_over_axes(lambda x, axis: np.take(x, 0, axis=axis) ** 2, a, axes)
+    assert isinstance(ret, unyt_array)
     assert ret.units == expected_units
+    assert ret.shape == tuple(1 if ax in axes else 3 for ax in range(a.ndim))
+
+
+@pytest.mark.parametrize("axes", [(), 0, np.array(0), (0,), (0, 2), (-1, 0)])
+def test_apply_over_axes_matches_numpy_shape(axes):
+    a = np.arange(24).reshape(2, 3, 4)
+    expected = np.apply_over_axes(np.sum, a, axes)
+    actual = np.apply_over_axes(np.sum, a * cm, axes)
+    assert actual.shape == expected.shape
+    assert_array_equal_units(actual, expected * cm)
+
+
+def test_apply_over_axes_invalid_callback_shape():
+    def remove_two_axes(a, axis):
+        return a.sum(axis=(axis, axis + 1))
+
+    a = np.ones((2, 3, 4)) * cm
+    with pytest.raises(ValueError, match="array of the correct shape"):
+        np.apply_over_axes(remove_two_axes, a, [0])
 
 
 def test_array_equal():

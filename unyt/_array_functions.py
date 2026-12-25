@@ -922,13 +922,21 @@ def savetxt(fname, X, *args, **kwargs):
 
 @implements(np.apply_over_axes)
 def apply_over_axes(func, a, axes):
-    res = func(a, axes[0])
-    if len(axes) > 1:
-        # this function is recursive by nature,
-        # here we intentionally do not call the base _implementation
-        return np.apply_over_axes(func, res, axes[1:])
-    else:
-        return res
+    # Keep the units available to the callback, unlike NumPy's initial asarray.
+    # Restore any removed dimension before evaluating the next axis.
+    if np.ndim(axes) == 0:
+        axes = (axes,)
+    val = a
+    for axis in axes:
+        if axis < 0:
+            axis += a.ndim
+        result = func(val, axis)
+        if result.ndim == val.ndim - 1:
+            result = np.expand_dims(result, axis)
+        elif result.ndim != val.ndim:
+            raise ValueError("function is not returning an array of the correct shape")
+        val = result
+    return val
 
 
 def diff_helper(func, arr, *args, **kwargs):
