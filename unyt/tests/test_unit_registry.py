@@ -174,7 +174,11 @@ def test_old_registry_json():
         assert k in loaded_keys
         loaded_val = reg[k]
         val = default_reg[k]
-        assert_allclose(loaded_val[0], val[0])
+        if k == "Tsun":
+            # the old registry was written with a wrong solar temperature
+            assert loaded_val[0] == 5870.0
+        else:
+            assert_allclose(loaded_val[0], val[0])
         assert loaded_val[1:] == val[1:]
 
 

@@ -818,6 +818,11 @@ def test_name_alternatives():
         assert hasattr(unyt.unit_symbols, name)
 
 
+def test_solar_temperature():
+    # IAU 2015 Resolution B3 (arXiv:1510.07674): nominal value 5772 K
+    assert_equal(unyt_quantity(1, "Tsun").to_value("K"), 5772.0)
+
+
 def test_solar_unit_name_alternatives():
     import unyt
     from unyt import Unit

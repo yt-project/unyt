@@ -20,7 +20,7 @@ mass_proton_kg = 1.672623110e-27
 # Solar values (see Mamajek 2012)
 # https://sites.google.com/site/mamajeksstarnotes/bc-scale
 mass_sun_kg = 1.98841586e30
-temp_sun_kelvin = 5870.0
+temp_sun_kelvin = 5772.0  # nominal effective temperature, IAU 2015 Resolution B3
 luminosity_sun_watts = 3.8270e26
 
 # Solar abundances from various references
