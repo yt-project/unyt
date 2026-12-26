@@ -2424,6 +2424,45 @@ def test_conversion_from_int_types(itemsize):
         assert a.dtype == f"float{itemsize}"
 
 
+@pytest.mark.parametrize(
+    "dtype, readonly",
+    [("float64", True), ("int32", True), ("int8", False), ("uint8", False)],
+)
+def test_rejected_inplace_conversion_preserves_input(dtype, readonly):
+    a = unyt_array([100, 50], "cm", dtype=dtype)
+    a.flags.writeable = not readonly
+    original = a.d.copy()
+    units = a.units
+
+    with pytest.raises(ValueError):
+        a.convert_to_units("m")
+
+    assert a.units is units
+    assert a.dtype == original.dtype
+    assert a.flags.writeable == (not readonly)
+    assert_array_equal(a.d, original)
+    assert_array_equal(a.to("cm").d, original)
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+@pytest.mark.parametrize("readonly", [False, True])
+def test_inplace_conversion_warning_as_error(readonly):
+    a = unyt_array([20_000_000], "m", dtype="int32")
+    a.flags.writeable = not readonly
+    with pytest.raises(RuntimeWarning, match="Overflow encountered"):
+        a.convert_to_units("cm")
+    assert a.units == m
+    assert a.dtype == np.int32
+    assert_array_equal(a.d, [20_000_000])
+
+
+def test_inplace_conversion_overflow_keeps_converted_scale():
+    a = unyt_array([1, np.finfo("float32").max], "m", dtype="float32")
+    with np.errstate(over="raise"), pytest.raises(FloatingPointError):
+        a.convert_to_units("cm")
+    assert a[0].to("m").value == 1
+
+
 def test_integer_arrays():
     from unyt import km, m, mile, ms, s
 

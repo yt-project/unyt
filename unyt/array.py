@@ -740,7 +740,6 @@ class unyt_array(np.ndarray):
                         "from offset temperature units without a reference point."
                     )
 
-            self.units = new_units
             values = self.d
             # if our dtype is an integer do the following somewhat awkward
             # dance to change the dtype in-place. We can't use astype
@@ -765,6 +764,10 @@ class unyt_array(np.ndarray):
                     )
                 _update_array_values_inplace(values, dtype=f"f{dsize}")
                 _update_array_dtype_inplace(self, dtype=values.dtype)
+            # Let NumPy reject read-only writes without relabeling the array.
+            # Multiplication can write scaled values before raising on overflow.
+            if values.flags.writeable:
+                self.units = new_units
             values *= conv_factor
 
             if offset:
