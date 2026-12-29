@@ -1208,6 +1208,20 @@ def test_trapezoid_with_unit_x():
     assert res.units == cm * s
 
 
+@pytest.mark.parametrize(
+    "y, expected",
+    [
+        ([0, 1, 1], 4 * s),
+        (np.array([[0, 1], [1, 1], [1, 0]]), [4, 3.5] * s),
+    ],
+)
+def test_trapezoid_with_raw_y_and_unit_x(y, expected):
+    x = [0, 2, 5] * s
+    res = _trapezoid_func(y, x, axis=0)
+    assert type(res) is type(expected)
+    assert_array_equal_units(res, expected)
+
+
 def test_trapezoid_with_raw_dx():
     y = [0, 1, 2, 3] * cm
     dx = 2.0
