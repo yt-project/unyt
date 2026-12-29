@@ -1269,7 +1269,7 @@ elif NUMPY_VERSION >= Version("2.0.0dev0"):
 
 @implements(_trapezoid_func)
 def trapezoid(y, x=None, dx=1.0, *args, **kwargs):
-    ret_units = y.units
+    ret_units = getattr(y, "units", NULL_UNIT)
     if x is None:
         ret_units = ret_units * getattr(dx, "units", NULL_UNIT)
     else:
