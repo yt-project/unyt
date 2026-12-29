@@ -807,12 +807,12 @@ em_conversions = {
     ("V", dims.electric_potential_mks): (
         dims.electric_potential_cgs,
         "statV",
-        1.0e-8 * speed_of_light_cm_per_s,
+        1.0e8 / speed_of_light_cm_per_s,
     ),
     ("statV", dims.electric_potential_cgs): (
         dims.electric_potential_mks,
         "V",
-        1.0e8 / speed_of_light_cm_per_s,
+        1.0e-8 * speed_of_light_cm_per_s,
     ),
     ("Ω", dims.resistance_mks): (
         dims.resistance_cgs,
