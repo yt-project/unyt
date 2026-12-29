@@ -2089,7 +2089,12 @@ def test_electromagnetic():
 
     V = unyt_quantity(1.0, "statV")
     V_mks = V.in_units("V")
-    assert_array_almost_equal(V_mks.v, 1.0e8 * V.v / speed_of_light_cm_per_s)
+    assert_array_almost_equal(V_mks.v, 1.0e-8 * V.v * speed_of_light_cm_per_s)
+    assert_array_almost_equal(V_mks.in_units("statV"), V)
+
+    # Ohm's law has to hold in both systems
+    V_cgs = (current * R).in_units("V").in_units("statV")
+    assert_almost_equal(V_cgs.v, (I_cgs * R_cgs).v)
 
     data = 1.0 * u.C * u.T * u.V
     with pytest.raises(UnitConversionError):
