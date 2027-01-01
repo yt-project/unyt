@@ -939,7 +939,9 @@ def diff_helper(func, arr, *args, **kwargs):
                 "Quantities with units of Fahrenheit or Celsius "
                 "cannot be multiplied, divided, subtracted or added."
             )
-        ret_units = delta_degC
+        # Kelvin and delta Celsius have the same increment. Keep the
+        # input scale for other multiplicative temperature units.
+        ret_units = delta_degC if u.base_value == delta_degC.base_value else u
     else:
         ret_units = u
     return func._implementation(np.asarray(arr), *args, **kwargs) * ret_units
