@@ -978,6 +978,16 @@ if NUMPY_VERSION >= Version("2.1.0.dev0"):
 
 @implements(np.pad)
 def pad(array, *args, **kwargs):
+    def as_value(value):
+        if isinstance(value, unyt_array):
+            return value.to_value(array.units)
+        if isinstance(value, (tuple, list)):
+            return tuple(as_value(item) for item in value)
+        return value
+
+    for key in ("constant_values", "end_values"):
+        if key in kwargs:
+            kwargs[key] = as_value(kwargs[key])
     return np.pad._implementation(np.asarray(array), *args, **kwargs) * array.units
 
 

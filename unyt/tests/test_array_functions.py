@@ -347,6 +347,16 @@ def test_unit_validation_dimensionless_factors():
     assert res.units is cm
 
 
+def test_pad_converts_constant_and_ramp_samples():
+    data = [1.0, 2.0] * cm
+    padded = np.pad(data, 1, constant_values=(0.5 * km, 1 * cm))
+    assert_array_equal_units(padded, [50000, 1, 2, 1] * cm)
+    ramp = np.pad(data, 1, mode="linear_ramp", end_values=0.25 * km)
+    assert_array_equal_units(ramp, [25000, 1, 2, 25000] * cm)
+    with pytest.raises(UnitConversionError):
+        np.pad(data, 1, constant_values=2 * s)
+
+
 def test_array_repr():
     arr = [1, 2, 3] * cm
     assert re.fullmatch(r"unyt_array\(\[1, 2, 3\], (units=)?'cm'\)", np.array_repr(arr))
