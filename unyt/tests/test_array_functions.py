@@ -1262,6 +1262,14 @@ def test_shares_memory():
     assert np.shares_memory(x, x.view(np.ndarray))
 
 
+def test_scaled_temperature_differences():
+    a = unyt_array([120.0, 130.0, 150.0], "mK")
+    assert_allclose(np.diff(a).to_value("K"), [0.01, 0.02])
+    assert_allclose(np.ediff1d(a).to_value("K"), [0.01, 0.02])
+    assert_allclose(np.ptp(a).to_value("K"), 0.03)
+    assert np.ptp(a.to("K")).units == delta_degC
+
+
 def test_nonzero():
     x = [1, 2, 0] * cm
     res = np.nonzero(x)
