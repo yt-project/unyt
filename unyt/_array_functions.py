@@ -495,8 +495,11 @@ def union1d(ar1, ar2):
 
 
 @implements(np.linalg.norm)
-def norm(x, *args, **kwargs):
-    return np.linalg.norm._implementation(np.asarray(x), *args, **kwargs) * x.units
+def norm(x, ord=None, axis=None, keepdims=False):
+    result = np.linalg.norm._implementation(
+        np.asarray(x), ord=ord, axis=axis, keepdims=keepdims
+    )
+    return result * (dimensionless if ord == 0 else x.units)
 
 
 @implements(np.vstack)

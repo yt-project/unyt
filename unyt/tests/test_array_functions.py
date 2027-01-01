@@ -963,6 +963,15 @@ def test_union1d():
     np.testing.assert_array_equal(res, [-3, -2, -1, 0, 1])
 
 
+def test_count_nonzero_norm_is_dimensionless():
+    a = [[0, 3, 5], [1, 0, 0]] * cm
+    counts = np.linalg.norm(a, ord=0, axis=-1, keepdims=True)
+    assert counts.units.is_dimensionless
+    np.testing.assert_array_equal(counts.d, [[2], [1]])
+    assert np.linalg.norm(a.ravel(), 0).units.is_dimensionless
+    assert np.linalg.norm(a, ord=1).units == cm
+
+
 def test_linalg_norm():
     x = [1, 1, 1] * s
     res = np.linalg.norm(x)
