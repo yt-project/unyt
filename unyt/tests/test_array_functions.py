@@ -955,6 +955,14 @@ def test_intersect1d_return_indices():
     np.testing.assert_array_equal(ures, rres)
 
 
+def test_diff_converts_boundary_samples():
+    data = [1.0, 2.0, 3.0] * cm
+    result = np.diff(data, prepend=0.005 * km, append=0.125 * km)
+    assert_array_equal_units(result, [-499, 1, 1, 12497] * cm)
+    with pytest.raises(UnitConversionError):
+        np.diff(data, prepend=1 * s)
+
+
 def test_union1d():
     x1 = [-1, 0, 1] * cm
     x2 = [-2, -1, -3] * cm

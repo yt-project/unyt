@@ -946,8 +946,13 @@ def diff_helper(func, arr, *args, **kwargs):
 
 
 @implements(np.diff)
-def diff(a, *args, **kwargs):
-    return diff_helper(np.diff, a, *args, **kwargs)
+def diff(a, n=1, axis=-1, prepend=np._NoValue, append=np._NoValue):
+    units = getattr(a, "units", NULL_UNIT)
+    if isinstance(prepend, unyt_array):
+        prepend = prepend.to_value(units)
+    if isinstance(append, unyt_array):
+        append = append.to_value(units)
+    return diff_helper(np.diff, a, n, axis, prepend, append)
 
 
 @implements(np.ediff1d)
