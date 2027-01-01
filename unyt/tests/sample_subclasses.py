@@ -30,6 +30,7 @@ from unyt._array_functions import (
     correlate as unyt_correlate,
     cross as unyt_cross,
     diff as unyt_diff,
+    gradient as unyt_gradient,
     dot as unyt_dot,
     dstack as unyt_dstack,
     ediff1d as unyt_ediff1d,
@@ -715,6 +716,7 @@ implements(np.nanpercentile)(_default_unary_wrapper(unyt_nanpercentile))
 implements(np.nanquantile)(_default_unary_wrapper(unyt_nanquantile))
 implements(np.linalg.det)(_default_unary_wrapper(unyt_linalg_det))
 implements(np.diff)(_default_unary_wrapper(unyt_diff))
+implements(np.gradient)(_default_unary_wrapper(unyt_gradient))
 implements(np.ediff1d)(_default_unary_wrapper(unyt_ediff1d))
 implements(np.ptp)(_default_unary_wrapper(unyt_ptp))
 # implements(np.cumprod)(...) Omitted because unyt just raises if called.
