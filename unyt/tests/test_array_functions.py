@@ -1385,6 +1385,19 @@ def test_copy_subok():
     assert y.units == cm
 
 
+def test_quantile_probability_scales():
+    x = [0.0, 8.0] * cm
+    for func in (np.percentile, np.nanpercentile):
+        for rank in (0.25, 1, 25, 50, 100):
+            assert_array_equal_units(func(x, rank * dimensionless), func(x, rank))
+        assert_array_equal_units(func(x, q=[25, 50] * dimensionless), [2.0, 4.0] * cm)
+    p = unyt_array([25.0, 75.0], "%")
+    for func in (np.quantile, np.nanquantile, np.percentile, np.nanpercentile):
+        assert_array_equal_units(func(x, q=p), [2.0, 6.0] * cm)
+        with pytest.raises(UnitConversionError):
+            func(x, q=1 * s)
+
+
 def test_copyto():
     x = [1, 2, 3] * cm
     y = np.empty_like(x)

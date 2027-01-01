@@ -820,24 +820,37 @@ def trace(a, *args, **kwargs):
     return np.trace._implementation(np.asarray(a), *args, **kwargs) * a.units
 
 
+def _percentile_unit(q):
+    # Unscaled numbers already use NumPy's percentage-point convention.
+    return dimensionless if q.units == dimensionless else "%"
+
+
 @implements(np.percentile)
-def percentile(a, *args, **kwargs):
-    return np.percentile._implementation(np.asarray(a), *args, **kwargs) * a.units
+def percentile(a, q, *args, **kwargs):
+    if isinstance(q, unyt_array):
+        q = q.to_value(_percentile_unit(q))
+    return np.percentile._implementation(np.asarray(a), q, *args, **kwargs) * a.units
 
 
 @implements(np.quantile)
-def quantile(a, *args, **kwargs):
-    return np.quantile._implementation(np.asarray(a), *args, **kwargs) * a.units
+def quantile(a, q, *args, **kwargs):
+    if isinstance(q, unyt_array):
+        q = q.to_value(dimensionless)
+    return np.quantile._implementation(np.asarray(a), q, *args, **kwargs) * a.units
 
 
 @implements(np.nanpercentile)
-def nanpercentile(a, *args, **kwargs):
-    return np.nanpercentile._implementation(np.asarray(a), *args, **kwargs) * a.units
+def nanpercentile(a, q, *args, **kwargs):
+    if isinstance(q, unyt_array):
+        q = q.to_value(_percentile_unit(q))
+    return np.nanpercentile._implementation(np.asarray(a), q, *args, **kwargs) * a.units
 
 
 @implements(np.nanquantile)
-def nanquantile(a, *args, **kwargs):
-    return np.nanquantile._implementation(np.asarray(a), *args, **kwargs) * a.units
+def nanquantile(a, q, *args, **kwargs):
+    if isinstance(q, unyt_array):
+        q = q.to_value(dimensionless)
+    return np.nanquantile._implementation(np.asarray(a), q, *args, **kwargs) * a.units
 
 
 @implements(np.linalg.det)
