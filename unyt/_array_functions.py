@@ -1189,6 +1189,33 @@ def einsum(*operands, out=None, **kwargs):
     return cls(res, ret_units, bypass_validation=True)
 
 
+@implements(np.gradient)
+def gradient(f, *varargs, axis=None, edge_order=1):
+    values = np.asarray(f)
+    spacing = [np.asarray(arg) for arg in varargs]
+    result = np.gradient._implementation(
+        values, *spacing, axis=axis, edge_order=edge_order
+    )
+    sample_unit = getattr(f, "units", NULL_UNIT)
+    intervals = [getattr(arg, "units", NULL_UNIT) for arg in varargs]
+
+    if sample_unit.dimensions is temperature and sample_unit.base_offset:
+        raise InvalidUnitOperation("A gradient requires an offset-free temperature.")
+    if sample_unit.dimensions is temperature and sample_unit.base_value == 1:
+        sample_unit = delta_degC
+
+    cls = type(f) if isinstance(f, unyt_array) else unyt_array
+    if isinstance(result, np.ndarray):
+        units = sample_unit / intervals[0] if intervals else sample_unit
+        return cls(result, units, bypass_validation=True)
+    if len(intervals) < 2:
+        intervals = (intervals or [NULL_UNIT]) * len(result)
+    return type(result)(
+        cls(component, sample_unit / interval, bypass_validation=True)
+        for component, interval in zip(result, intervals, strict=True)
+    )
+
+
 @implements(np.convolve)
 def convolve(a, v, *args, **kwargs):
     ret_units = np.prod(get_units((a, v)))

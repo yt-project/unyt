@@ -52,6 +52,7 @@ from unyt._array_functions import (
     fft_rfftn as unyt_fft_rfftn,
     fill_diagonal as unyt_fill_diagonal,
     geomspace as unyt_geomspace,
+    gradient as unyt_gradient,
     histogram as unyt_histogram,
     histogram2d as unyt_histogram2d,
     histogram_bin_edges as unyt_histogram_bin_edges,
@@ -715,6 +716,7 @@ implements(np.nanpercentile)(_default_unary_wrapper(unyt_nanpercentile))
 implements(np.nanquantile)(_default_unary_wrapper(unyt_nanquantile))
 implements(np.linalg.det)(_default_unary_wrapper(unyt_linalg_det))
 implements(np.diff)(_default_unary_wrapper(unyt_diff))
+implements(np.gradient)(_default_unary_wrapper(unyt_gradient))
 implements(np.ediff1d)(_default_unary_wrapper(unyt_ediff1d))
 implements(np.ptp)(_default_unary_wrapper(unyt_ptp))
 # implements(np.cumprod)(...) Omitted because unyt just raises if called.

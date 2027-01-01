@@ -138,7 +138,6 @@ NOOP_FUNCTIONS = {
     np.linalg.qr,  # works out of the box (tested)
     np.linalg.slogdet,  # undefined units
     np.linalg.cond,  # works out of the box (tested)
-    np.gradient,  # works out of the box (tested)
     np.cumsum,  # works out of the box (tested)
     np.nancumsum,  # works out of the box (tested)
     np.nancumprod,  # we get it for free with np.cumprod (tested)
@@ -1641,6 +1640,20 @@ def test_linalg_lstsq():
     assert residuals.units == g / cm
     assert type(s) is unyt_array
     assert s.units == cm
+
+
+def test_gradient_with_coordinate_arrays():
+    locations = [0.0, 1.0, 3.0, 7.0] * s
+    values = [1.0, 4.0, 10.0, 22.0] * cm
+    rate = np.gradient(values, locations)
+    assert rate.units == cm / s
+    assert_allclose(rate.d, 3.0)
+    field = np.arange(12.0).reshape(3, 4) * cm
+    row, col = np.gradient(field, 2 * s, 1 * g)
+    assert row.units == cm / s
+    assert col.units == cm / g
+    assert_allclose(row.d, 2.0)
+    assert_allclose(col.d, 1.0)
 
 
 def test_linalg_multi_dot():
