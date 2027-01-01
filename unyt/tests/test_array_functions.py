@@ -2303,6 +2303,15 @@ def test_take_along_axis():
     assert res.units == cm
 
 
+def test_unwrap_phase_in_declared_angle_unit():
+    phase = unyt_array([350.0, 355.0, 1.0, 5.0], "degree")
+    corrected = np.unwrap(phase)
+    assert corrected.units == phase.units
+    assert_allclose(corrected.d, [350, 355, 361, 365])
+    assert_allclose(np.unwrap(phase, period=2 * np.pi * rad).d, corrected.d)
+    assert_allclose(np.unwrap(phase, period=180).d, corrected.d)
+
+
 def test_unwrap():
     phase = np.linspace(0, np.pi, num=5) * rad
     phase[3:] += np.pi * rad
