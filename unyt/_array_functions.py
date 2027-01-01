@@ -813,7 +813,9 @@ def prod(a, *args, **kwargs):
         if np.size(counts):
             power = int(np.ravel(counts)[0])
             if not np.all(counts == power):
-                raise UnytError("Masked products require equal factor counts per result.")
+                raise UnytError(
+                    "Masked products require equal factor counts per result."
+                )
             res = np.prod._implementation(np.asarray(a), *args, **kwargs)
             return res * a.units**power
     res = np.prod._implementation(np.asarray(a), *args, **kwargs)
