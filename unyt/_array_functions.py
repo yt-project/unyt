@@ -7,7 +7,7 @@ from packaging.version import Version
 
 from unyt import delta_degC, dimensionless
 from unyt.array import NULL_UNIT, unyt_array, unyt_quantity
-from unyt.dimensions import temperature
+from unyt.dimensions import angle, temperature
 from unyt.exceptions import (
     InvalidUnitOperation,
     UnitInconsistencyError,
@@ -1217,9 +1217,15 @@ def tensordot(a, b, *args, **kwargs):
 
 
 @implements(np.unwrap)
-def unwrap(p, *args, **kwargs):
-    ret_units = p.units
-    return np.unwrap._implementation(np.asarray(p), *args, **kwargs) * ret_units
+def unwrap(p, discont=None, axis=-1, **kwargs):
+    units = p.units
+    if "period" not in kwargs and units.dimensions == angle:
+        kwargs["period"] = 2 * np.pi / units.base_value
+    elif isinstance(kwargs.get("period"), unyt_array):
+        kwargs["period"] = kwargs["period"].to_value(units)
+    if isinstance(discont, unyt_array):
+        discont = discont.to_value(units)
+    return np.unwrap._implementation(np.asarray(p), discont, axis, **kwargs) * units
 
 
 @implements(np.interp)
