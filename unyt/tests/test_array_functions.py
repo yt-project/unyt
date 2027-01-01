@@ -1542,6 +1542,15 @@ def test_scalar_reducer(func, expected_units):
     assert y.units == expected_units
 
 
+def test_prod_masked_factor_count():
+    a = [[2, 5, 4], [3, 1, 7]] * cm
+    result = np.prod(a, where=[True, False, True], axis=1)
+    assert_array_equal_units(result, [8, 21] * cm**2)
+    assert np.prod(a, where=False).units.is_dimensionless
+    with pytest.raises(UnytError, match="equal factor counts"):
+        np.prod(a, axis=1, where=[[True, False, True], [True, False, False]])
+
+
 @pytest.mark.parametrize("func", [np.prod, np.nanprod])
 def test_prod_with_axis(func):
     x = [

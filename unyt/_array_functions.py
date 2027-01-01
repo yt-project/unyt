@@ -806,6 +806,16 @@ def copyto(dst, src, *args, **kwargs):
 
 @implements(np.prod)
 def prod(a, *args, **kwargs):
+    if "where" in kwargs and a.units != NULL_UNIT:
+        axis = args[0] if args else kwargs.get("axis")
+        mask = np.broadcast_to(kwargs["where"], a.shape)
+        counts = np.count_nonzero(mask, axis=axis)
+        if np.size(counts):
+            power = int(np.ravel(counts)[0])
+            if not np.all(counts == power):
+                raise UnytError("Masked products require equal factor counts per result.")
+            res = np.prod._implementation(np.asarray(a), *args, **kwargs)
+            return res * a.units**power
     res = np.prod._implementation(np.asarray(a), *args, **kwargs)
     return res * a.units ** (a.size // res.size)
 
